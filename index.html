@@ -3,90 +3,182 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Game Evolusi</title>
+  <title>Petualangan Evolusi</title>
   <style>
-    body {
-      margin: 20px auto;
-      max-width: 850px;
-      padding: 0 16px;
-      font-family: Arial, sans-serif;
-      color: #eef5f2;
-      background: #101923;
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #0c1518;
+      color: #eff9f3;
     }
-    canvas {
-      display: block;
-      width: 100%;
-      background: #183027;
-      border-radius: 12px;
-    }
-    button {
-      margin: 8px 6px 12px 0;
-      padding: 10px 16px;
-      cursor: pointer;
+
+    * { box-sizing: border-box; }
+    body { max-width: 980px; margin: 0 auto; padding: 24px 16px 36px; }
+    h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 2.7rem); letter-spacing: -.04em; }
+    .intro { margin: 8px 0 20px; color: #b7c9c0; line-height: 1.55; }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .badge { padding: 7px 11px; border: 1px solid #335347; border-radius: 99px; color: #9de9ba; font-size: .82rem; white-space: nowrap; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat { min-width: 0; padding: 12px; background: #142226; border: 1px solid #263b3b; border-radius: 12px; }
+    .stat span { display: block; color: #a7bdb3; font-size: .8rem; }
+    .stat strong { display: block; margin-top: 3px; font-size: 1.2rem; }
+
+    .mission { padding: 13px 15px; margin-bottom: 12px; background: #17251f; border: 1px solid #355542; border-radius: 12px; }
+    .mission-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .93rem; }
+    .mission small { color: #b7c9c0; }
+    .bar { height: 8px; margin-top: 10px; overflow: hidden; background: #293a37; border-radius: 99px; }
+    .bar div { width: 0; height: 100%; background: linear-gradient(90deg, #7be0a4, #d6f18a); border-radius: inherit; transition: width .2s; }
+
+    .toolbar { display: flex; gap: 9px; margin-bottom: 10px; }
+    button { padding: 10px 15px; border: 0; border-radius: 9px; background: #a2edb7; color: #10251a; font: inherit; font-weight: 750; cursor: pointer; }
+    button.secondary { background: #2a3d40; color: #eff9f3; }
+    button:hover { filter: brightness(1.08); }
+
+    .world { position: relative; overflow: hidden; border: 1px solid #345047; border-radius: 16px; box-shadow: 0 16px 44px #0005; }
+    canvas { display: block; width: 100%; height: auto; }
+    .overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: #071110bb; text-align: center; }
+    .overlay[hidden] { display: none; }
+    .card { max-width: 360px; padding: 22px; background: #172722; border: 1px solid #547461; border-radius: 16px; }
+    .card h2 { margin: 0 0 8px; }
+    .card p { margin: 0 0 16px; color: #c1d0c8; }
+    .hint { margin: 11px 2px 0; color: #a7bdb3; font-size: .88rem; line-height: 1.5; }
+
+    @media (max-width: 520px) {
+      body { padding: 18px 12px; }
+      .stats { gap: 7px; }
+      .stat { padding: 10px 8px; }
+      .stat strong { font-size: 1.05rem; }
+      .badge { font-size: .72rem; }
     }
   </style>
 </head>
 <body>
-  <h1>Game Evolusi</h1>
-  <p>Makhluk mencari makanan. Yang bertahan hidup bisa berkembang biak!</p>
-  <p>
-    Generasi tertinggi: <b id="generation">1</b> |
-    Makhluk hidup: <b id="population">0</b>
-  </p>
-  <button id="pause">Jeda</button>
-  <button id="reset">Mulai ulang</button>
-  <canvas id="game" width="800" height="450"></canvas>
+  <main>
+    <div class="topline">
+      <h1>Petualangan Evolusi</h1>
+      <span class="badge">SIMULASI ALAM</span>
+    </div>
+    <p class="intro">Amati makhluk kecil mencari makan, bertahan hidup, dan mewariskan sifat yang berubah dari generasi ke generasi.</p>
+
+    <section class="stats" aria-label="Statistik permainan">
+      <div class="stat"><span>Generasi tertinggi</span><strong id="generation">1</strong></div>
+      <div class="stat"><span>Populasi</span><strong id="population">20</strong></div>
+      <div class="stat"><span>Makanan tersisa</span><strong id="food-count">0</strong></div>
+    </section>
+
+    <section class="mission" aria-label="Target permainan">
+      <div class="mission-line">
+        <strong>Target: capai generasi 5 dan populasi 12</strong>
+        <small id="progress-label">0%</small>
+      </div>
+      <div class="bar"><div id="progress-bar"></div></div>
+    </section>
+
+    <div class="toolbar">
+      <button id="pause">Jeda</button>
+      <button id="reset" class="secondary">Mulai ulang</button>
+    </div>
+
+    <div class="world">
+      <canvas id="game" width="900" height="520" aria-label="Simulasi evolusi makhluk"></canvas>
+      <div class="overlay" id="overlay" hidden>
+        <div class="card">
+          <h2 id="result-title">Target tercapai!</h2>
+          <p id="result-text">Makhlukmu berhasil berevolusi.</p>
+          <button id="play-again">Main lagi</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Makhluk berwarna mencari makanan hijau. Yang cukup makan berkembang biak; warna dan kecepatan keturunannya bisa sedikit berubah. Simulasi berjalan sendiri—coba capai targetnya!</p>
+  </main>
 
   <script>
     const canvas = document.querySelector("#game");
     const ctx = canvas.getContext("2d");
-    const generationText = document.querySelector("#generation");
-    const populationText = document.querySelector("#population");
+    const generationLabel = document.querySelector("#generation");
+    const populationLabel = document.querySelector("#population");
+    const foodLabel = document.querySelector("#food-count");
+    const progressLabel = document.querySelector("#progress-label");
+    const progressBar = document.querySelector("#progress-bar");
+    const pauseButton = document.querySelector("#pause");
+    const overlay = document.querySelector("#overlay");
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const FOOD_LIMIT = 85;
+    const GOAL_GENERATION = 5;
+    const GOAL_POPULATION = 12;
 
     let creatures = [];
     let food = [];
     let highestGeneration = 1;
     let paused = false;
+    let finished = false;
+    let previousTime = 0;
+    let foodSpawnTimer = 0;
 
     function random(min, max) {
       return min + Math.random() * (max - min);
     }
 
-    function addFood() {
-      if (food.length < 70) {
-        food.push({ x: random(10, 790), y: random(10, 440) });
-      }
+    function makeCreature(x, y, traits = {}) {
+      return {
+        x, y,
+        angle: random(0, Math.PI * 2),
+        energy: traits.energy ?? 100,
+        speed: traits.speed ?? random(0.75, 1.45),
+        vision: traits.vision ?? random(65, 135),
+        hue: traits.hue ?? random(0, 360),
+        generation: traits.generation ?? 1
+      };
     }
 
-    function makeCreature(x, y, speed, vision, generation, color, energy = 100) {
-      return {
-        x, y, speed, vision, generation, color, energy,
-        angle: random(0, Math.PI * 2)
-      };
+    function addFood(count = 1) {
+      for (let i = 0; i < count && food.length < FOOD_LIMIT; i++) {
+        food.push({ x: random(16, WIDTH - 16), y: random(16, HEIGHT - 16), phase: random(0, 6) });
+      }
     }
 
     function startGame() {
       creatures = [];
       food = [];
       highestGeneration = 1;
+      paused = false;
+      finished = false;
+      foodSpawnTimer = 0;
+      pauseButton.textContent = "Jeda";
+      overlay.hidden = true;
 
-      for (let i = 0; i < 20; i++) {
-        creatures.push(makeCreature(
-          random(20, 780), random(20, 430),
-          random(0.7, 1.5), random(45, 110),
-          1, random(0, 360)
-        ));
+      for (let i = 0; i < 22; i++) {
+        creatures.push(makeCreature(random(25, WIDTH - 25), random(25, HEIGHT - 25)));
       }
-
-      for (let i = 0; i < 70; i++) addFood();
+      addFood(70);
       updateStats();
     }
 
-    function update() {
-      if (Math.random() < 0.04) addFood();
+    function reproduce(parent, babies) {
+      if (parent.energy < 145 || creatures.length + babies.length >= 100) return;
+      parent.energy *= 0.56;
+      const generation = parent.generation + 1;
+      highestGeneration = Math.max(highestGeneration, generation);
+      babies.push(makeCreature(parent.x, parent.y, {
+        energy: parent.energy,
+        speed: Math.max(0.55, Math.min(1.9, parent.speed + random(-0.13, 0.13))),
+        vision: Math.max(40, Math.min(165, parent.vision + random(-11, 11))),
+        hue: (parent.hue + random(-16, 16) + 360) % 360,
+        generation
+      }));
+    }
+
+    function update(delta) {
+      const step = Math.min(delta, 34) / 16.67;
+      foodSpawnTimer += delta;
+      if (foodSpawnTimer > 420 && food.length < FOOD_LIMIT) {
+        addFood(2);
+        foodSpawnTimer = 0;
+      }
 
       const babies = [];
-
       for (const creature of creatures) {
         let target = null;
         let nearestDistance = creature.vision;
@@ -101,37 +193,26 @@
 
         if (target) {
           const direction = Math.atan2(target.y - creature.y, target.x - creature.x);
-          let turn = direction - creature.angle;
-          turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-          creature.angle += Math.max(-0.12, Math.min(0.12, turn));
+          const turn = Math.atan2(Math.sin(direction - creature.angle), Math.cos(direction - creature.angle));
+          creature.angle += Math.max(-0.13 * step, Math.min(0.13 * step, turn));
         } else {
-          creature.angle += random(-0.08, 0.08);
+          creature.angle += random(-0.07, 0.07) * step;
         }
 
-        creature.x += Math.cos(creature.angle) * creature.speed;
-        creature.y += Math.sin(creature.angle) * creature.speed;
-        creature.x = Math.max(5, Math.min(795, creature.x));
-        creature.y = Math.max(5, Math.min(445, creature.y));
-        creature.energy -= 0.12;
+        creature.x += Math.cos(creature.angle) * creature.speed * step;
+        creature.y += Math.sin(creature.angle) * creature.speed * step;
+        if (creature.x < 8 || creature.x > WIDTH - 8) creature.angle = Math.PI - creature.angle;
+        if (creature.y < 8 || creature.y > HEIGHT - 8) creature.angle = -creature.angle;
+        creature.x = Math.max(8, Math.min(WIDTH - 8, creature.x));
+        creature.y = Math.max(8, Math.min(HEIGHT - 8, creature.y));
+        creature.energy -= (0.045 + creature.speed * 0.012) * step;
 
-        if (target && nearestDistance < 9) {
-          food.splice(food.indexOf(target), 1);
-          creature.energy += 38;
-
-          if (creature.energy > 160 && creatures.length + babies.length < 90) {
-            creature.energy *= 0.55;
-
-            const childGeneration = creature.generation + 1;
-            highestGeneration = Math.max(highestGeneration, childGeneration);
-
-            babies.push(makeCreature(
-              creature.x, creature.y,
-              Math.max(0.5, creature.speed + random(-0.15, 0.15)),
-              Math.max(30, creature.vision + random(-10, 10)),
-              childGeneration,
-              (creature.color + random(-15, 15) + 360) % 360,
-              creature.energy
-            ));
+        if (target && nearestDistance < 11) {
+          const foodIndex = food.indexOf(target);
+          if (foodIndex >= 0) {
+            food.splice(foodIndex, 1);
+            creature.energy += 36;
+            reproduce(creature, babies);
           }
         }
       }
@@ -139,48 +220,119 @@
       creatures = creatures.filter(creature => creature.energy > 0);
       creatures.push(...babies);
 
-      if (creatures.length === 0) startGame();
+      if (highestGeneration >= GOAL_GENERATION && creatures.length >= GOAL_POPULATION) {
+        finishGame(true);
+      } else if (creatures.length === 0) {
+        finishGame(false);
+      }
       updateStats();
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, 800, 450);
+    function finishGame(won) {
+      if (finished) return;
+      finished = true;
+      paused = true;
+      document.querySelector("#result-title").textContent = won ? "Target tercapai!" : "Semua makhluk punah";
+      document.querySelector("#result-text").textContent = won
+        ? `Kamu mencapai generasi ${highestGeneration} dengan ${creatures.length} makhluk hidup.`
+        : "Mereka kehabisan makanan. Coba mulai lagi dan lihat apakah mereka bisa bertahan.";
+      overlay.hidden = false;
+    }
 
-      for (const berry of food) {
-        ctx.fillStyle = "#8be0b4";
-        ctx.beginPath();
-        ctx.arc(berry.x, berry.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    function drawBackground() {
+      const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+      gradient.addColorStop(0, "#173a32");
+      gradient.addColorStop(1, "#102720");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      for (const creature of creatures) {
-        ctx.fillStyle = `hsl(${creature.color} 75% 65%)`;
-        ctx.beginPath();
-        ctx.arc(creature.x, creature.y, 6, 0, Math.PI * 2);
-        ctx.fill();
+      ctx.strokeStyle = "#b3e8c008";
+      ctx.lineWidth = 1;
+      for (let x = 30; x < WIDTH; x += 45) {
+        for (let y = 30; y < HEIGHT; y += 45) {
+          ctx.beginPath();
+          ctx.arc(x, y, 1.2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
+    }
+
+    function drawFood(berry, time) {
+      const bob = Math.sin(time / 300 + berry.phase) * 1.5;
+      ctx.save();
+      ctx.shadowColor = "#83f0a8";
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = "#8be0a0";
+      ctx.beginPath();
+      ctx.arc(berry.x, berry.y + bob, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#d8ffb0";
+      ctx.beginPath();
+      ctx.arc(berry.x - 1.5, berry.y - 1.5 + bob, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCreature(creature) {
+      const radius = 5.5 + Math.min(creature.energy, 170) / 45;
+      ctx.save();
+      ctx.translate(creature.x, creature.y);
+      ctx.rotate(creature.angle);
+      ctx.shadowColor = `hsl(${creature.hue} 85% 65%)`;
+      ctx.shadowBlur = 13;
+      ctx.fillStyle = `hsl(${creature.hue} 68% 58%)`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius + 2, radius, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = `hsl(${creature.hue} 82% 78%)`;
+      ctx.beginPath();
+      ctx.ellipse(-1.5, -2, radius * 0.55, radius * 0.34, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#12221b";
+      ctx.beginPath();
+      ctx.arc(radius * 0.55, -2, 1.15, 0, Math.PI * 2);
+      ctx.arc(radius * 0.55, 2, 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function draw(time) {
+      drawBackground();
+      for (const berry of food) drawFood(berry, time);
+      for (const creature of creatures) drawCreature(creature);
     }
 
     function updateStats() {
-      generationText.textContent = highestGeneration;
-      populationText.textContent = creatures.length;
+      generationLabel.textContent = highestGeneration;
+      populationLabel.textContent = creatures.length;
+      foodLabel.textContent = food.length;
+      const generationProgress = Math.min(1, highestGeneration / GOAL_GENERATION);
+      const populationProgress = Math.min(1, creatures.length / GOAL_POPULATION);
+      const progress = Math.round(Math.min(generationProgress, populationProgress) * 100);
+      progressLabel.textContent = `${progress}%`;
+      progressBar.style.width = `${progress}%`;
     }
 
-    function gameLoop() {
-      if (!paused) update();
-      draw();
+    function gameLoop(time) {
+      const delta = previousTime ? time - previousTime : 16.67;
+      previousTime = time;
+      if (!paused) update(delta);
+      draw(time);
       requestAnimationFrame(gameLoop);
     }
 
-    document.querySelector("#pause").addEventListener("click", event => {
+    pauseButton.addEventListener("click", () => {
+      if (finished) return;
       paused = !paused;
-      event.target.textContent = paused ? "Lanjutkan" : "Jeda";
+      pauseButton.textContent = paused ? "Lanjutkan" : "Jeda";
     });
-
     document.querySelector("#reset").addEventListener("click", startGame);
+    document.querySelector("#play-again").addEventListener("click", startGame);
 
     startGame();
-    gameLoop();
+    requestAnimationFrame(gameLoop);
   </script>
 </body>
 </html>
