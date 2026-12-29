@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Evolusi</title>
+  <style>
+    body {
+      margin: 20px auto;
+      max-width: 850px;
+      padding: 0 16px;
+      font-family: Arial, sans-serif;
+      color: #eef5f2;
+      background: #101923;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      background: #183027;
+      border-radius: 12px;
+    }
+    button {
+      margin: 8px 6px 12px 0;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Game Evolusi</h1>
+  <p>Makhluk mencari makanan. Yang bertahan hidup bisa berkembang biak!</p>
+  <p>
+    Generasi tertinggi: <b id="generation">1</b> |
+    Makhluk hidup: <b id="population">0</b>
+  </p>
+  <button id="pause">Jeda</button>
+  <button id="reset">Mulai ulang</button>
+  <canvas id="game" width="800" height="450"></canvas>
+
+  <script>
+    const canvas = document.querySelector("#game");
+    const ctx = canvas.getContext("2d");
+    const generationText = document.querySelector("#generation");
+    const populationText = document.querySelector("#population");
+
+    let creatures = [];
+    let food = [];
+    let highestGeneration = 1;
+    let paused = false;
+
+    function random(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function addFood() {
+      if (food.length < 70) {
+        food.push({ x: random(10, 790), y: random(10, 440) });
+      }
+    }
+
+    function makeCreature(x, y, speed, vision, generation, color, energy = 100) {
+      return {
+        x, y, speed, vision, generation, color, energy,
+        angle: random(0, Math.PI * 2)
+      };
+    }
+
+    function startGame() {
+      creatures = [];
+      food = [];
+      highestGeneration = 1;
+
+      for (let i = 0; i < 20; i++) {
+        creatures.push(makeCreature(
+          random(20, 780), random(20, 430),
+          random(0.7, 1.5), random(45, 110),
+          1, random(0, 360)
+        ));
+      }
+
+      for (let i = 0; i < 70; i++) addFood();
+      updateStats();
+    }
+
+    function update() {
+      if (Math.random() < 0.04) addFood();
+
+      const babies = [];
+
+      for (const creature of creatures) {
+        let target = null;
+        let nearestDistance = creature.vision;
+
+        for (const berry of food) {
+          const distance = Math.hypot(berry.x - creature.x, berry.y - creature.y);
+          if (distance < nearestDistance) {
+            nearestDistance = distance;
+            target = berry;
+          }
+        }
+
+        if (target) {
+          const direction = Math.atan2(target.y - creature.y, target.x - creature.x);
+          let turn = direction - creature.angle;
+          turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+          creature.angle += Math.max(-0.12, Math.min(0.12, turn));
+        } else {
+          creature.angle += random(-0.08, 0.08);
+        }
+
+        creature.x += Math.cos(creature.angle) * creature.speed;
+        creature.y += Math.sin(creature.angle) * creature.speed;
+        creature.x = Math.max(5, Math.min(795, creature.x));
+        creature.y = Math.max(5, Math.min(445, creature.y));
+        creature.energy -= 0.12;
+
+        if (target && nearestDistance < 9) {
+          food.splice(food.indexOf(target), 1);
+          creature.energy += 38;
+
+          if (creature.energy > 160 && creatures.length + babies.length < 90) {
+            creature.energy *= 0.55;
+
+            const childGeneration = creature.generation + 1;
+            highestGeneration = Math.max(highestGeneration, childGeneration);
+
+            babies.push(makeCreature(
+              creature.x, creature.y,
+              Math.max(0.5, creature.speed + random(-0.15, 0.15)),
+              Math.max(30, creature.vision + random(-10, 10)),
+              childGeneration,
+              (creature.color + random(-15, 15) + 360) % 360,
+              creature.energy
+            ));
+          }
+        }
+      }
+
+      creatures = creatures.filter(creature => creature.energy > 0);
+      creatures.push(...babies);
+
+      if (creatures.length === 0) startGame();
+      updateStats();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, 800, 450);
+
+      for (const berry of food) {
+        ctx.fillStyle = "#8be0b4";
+        ctx.beginPath();
+        ctx.arc(berry.x, berry.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const creature of creatures) {
+        ctx.fillStyle = `hsl(${creature.color} 75% 65%)`;
+        ctx.beginPath();
+        ctx.arc(creature.x, creature.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function updateStats() {
+      generationText.textContent = highestGeneration;
+      populationText.textContent = creatures.length;
+    }
+
+    function gameLoop() {
+      if (!paused) update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    document.querySelector("#pause").addEventListener("click", event => {
+      paused = !paused;
+      event.target.textContent = paused ? "Lanjutkan" : "Jeda";
+    });
+
+    document.querySelector("#reset").addEventListener("click", startGame);
+
+    startGame();
+    gameLoop();
+  </script>
+</body>
+</html>
